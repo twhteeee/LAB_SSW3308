@@ -19,6 +19,8 @@
                     <p>Your interest has been successfully registered. {{ $event['message'] }}</p>
 
                     <ul class="list-group list-group-flush mb-3">
+                        <li class="list-group-item"><strong>Email:</strong> {{ $registration['email'] }}</li>
+                        <li class="list-group-item"><strong>Attendance:</strong> {{ $registration['attendance_mode'] === 'online' ? 'Online' : 'In person' }}</li>
                         <li class="list-group-item"><strong>Date:</strong> {{ $event['date'] }}</li>
                         <li class="list-group-item"><strong>Time:</strong> {{ $event['time'] }}</li>
                         <li class="list-group-item"><strong>Venue:</strong> {{ $event['venue'] }}</li>

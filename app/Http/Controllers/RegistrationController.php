@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\HTTP\Requests\StoreRegistrationRequest;
+use App\Http\Requests\StoreRegistrationRequest;
 use App\Support\EventCatalog;
 use Illuminate\View\View;
 

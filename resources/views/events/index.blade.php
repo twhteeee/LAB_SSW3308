@@ -71,7 +71,7 @@
 
     <section id="register" class="section-space">
         <h2>Register Your Interest Now</h2>
-        <form action="{{ route('registrations.store')}}" method="post">
+        <form action="{{ route('registrations.store')}}" method="post" novalidate>
         @csrf
 
             <div class="mb-3">
@@ -106,6 +106,21 @@
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
             </div>
+
+            <fieldset class="mb-3">
+                <legend class="form-label fs-6">Attendance mode</legend>
+                @foreach (['in_person' => 'In person', 'online' => 'Online'] as $value => $label)
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input @error('attendance_mode') is-invalid @enderror" type="radio"
+                            id="attendance_{{ $value }}" name="attendance_mode" value="{{ $value }}"
+                            @checked(old('attendance_mode') === $value)>
+                        <label class="form-check-label" for="attendance_{{ $value }}">{{ $label }}</label>
+                    </div>
+                @endforeach
+                @error('attendance_mode')
+                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                @enderror
+            </fieldset>
 
             <div class="form-check mb-3">
                 <input class="form-check-input @error('terms') is-invalid @enderror" type="checkbox"

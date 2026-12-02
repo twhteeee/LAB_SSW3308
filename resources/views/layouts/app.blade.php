@@ -14,7 +14,7 @@
     />
     <link href="{{ asset('css/custom.css') }}" rel="stylesheet">
 </head>
-<body class="@yield('body class')">
+<body class="@yield('body_class')">
     <nav class="navbar navbar-expand-lg navbar-dark bg-brand">
         <div class="container">
         <a class="navbar-brand" href="{{ route('events.index') }}">Campus Event Portal</a>
