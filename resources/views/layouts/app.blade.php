@@ -14,7 +14,7 @@
     />
     <link href="{{ asset('css/custom.css') }}" rel="stylesheet">
 </head>
-<body class="@yield('body class')">
+<body class="@yield('body_class')">
     <nav class="navbar navbar-expand-lg navbar-dark bg-brand">
         <div class="container">
         <a class="navbar-brand" href="{{ route('events.index') }}">Campus Event Portal</a>
@@ -28,6 +28,7 @@
                     <li class="nav-item"><a class="nav-link" href="{{ route('events.index') }}#featured-events">Events</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('events.index') }}#schedule">Schedule</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('events.index') }}#register">Register</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('organizer.events.index') }}">Manage Events</a></li>
                 </ul>
             </div>
         </div>

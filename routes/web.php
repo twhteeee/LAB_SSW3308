@@ -1,9 +1,9 @@
 <?php
 
-use App\HTTP\Controllers\EventController;
+use App\Http\Controllers\EventController;
 use App\Http\Controllers\Organizer\EventController as OrganizerEventController;
 use App\Http\Controllers\Organizer\EventRegistrationController;
-use App\HTTP\Controllers\RegistrationController;
+use App\Http\Controllers\RegistrationController;
 use Illuminate\Support\Facades\Route;
 
 /*
