@@ -1,5 +1,8 @@
 <?php
+
 use App\HTTP\Controllers\EventController;
+use App\Http\Controllers\Organizer\EventController as OrganizerEventController;
+use App\Http\Controllers\Organizer\EventRegistrationController;
 use App\HTTP\Controllers\RegistrationController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,8 +16,15 @@ Route::get('/', [EventController::class, 'index'])->name('events.index');
 
 // {events} is a dynamic parameter depending on users
 Route::get('/events/{events}', [EventController::class, 'show'])
-    ->whereNumber('events') //restrict event to number only
+    ->whereNumber('events') // restrict event to number only
     ->name('events.show');
 
 Route::post('/registrations', [RegistrationController::class, 'store'])
     ->name('registrations.store');
+
+Route::prefix('organizer')->name('organizer.')->group(function () {
+    Route::resource('events', OrganizerEventController::class);
+
+    Route::post('events/{event}/registrations', [EventRegistrationController::class, 'store'])
+        ->name('events.registrations.store');
+});

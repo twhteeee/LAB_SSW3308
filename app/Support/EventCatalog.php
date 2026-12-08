@@ -2,9 +2,9 @@
 
 namespace App\support;
 
-class EventCatalog {
+class EventCatalog
+{
     /** @return array<int, array<string, mixed>> */
-
     public static function all(): array
     {
         return [

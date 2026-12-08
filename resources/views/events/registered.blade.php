@@ -21,7 +21,12 @@
                     <ul class="list-group list-group-flush mb-3">
                         <li class="list-group-item"><strong>Date:</strong> {{ $event['date'] }}</li>
                         <li class="list-group-item"><strong>Time:</strong> {{ $event['time'] }}</li>
-                        <li class="list-group-item"><strong>Venue:</strong> {{ $event['venue'] }}</li>
+                        <li class="list-group-item"><strong>Attendance mode:</strong> {{ \App\Models\Registration::ATTENDANCE_MODES[$registration['attendance_mode']] }}</li>
+                        @if ($registration['attendance_mode'] === 'online')
+                            <li class="list-group-item"><strong>Joining:</strong> The online joining link will be sent to {{ $registration['email'] }}.</li>
+                        @else
+                            <li class="list-group-item"><strong>Venue:</strong> {{ $event['venue'] }}</li>
+                        @endif
                     </ul>
 
                     <h2 class="h6">Before you go</h2>

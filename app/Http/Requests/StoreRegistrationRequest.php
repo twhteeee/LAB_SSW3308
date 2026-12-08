@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Registration;
 use App\Support\EventCatalog;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -28,6 +29,7 @@ class StoreRegistrationRequest extends FormRequest
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:255'],
             'event_id' => ['required', 'integer', Rule::in(array_keys(EventCatalog::all()))],
+            'attendance_mode' => ['required', Rule::in(array_keys(Registration::ATTENDANCE_MODES))],
             'terms' => ['accepted'],
         ];
     }
@@ -36,6 +38,8 @@ class StoreRegistrationRequest extends FormRequest
     {
         return [
             'event_id.in' => 'Please choose an event from the list.',
+            'attendance_mode.required' => 'Please choose how you will attend.',
+            'attendance_mode.in' => 'Please choose a valid attendance mode.',
             'terms.accepted' => 'You must accept the terms to make registration.',
         ];
     }

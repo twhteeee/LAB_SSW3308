@@ -10,14 +10,14 @@ class EventPageTest extends TestCase
     {
         $this->get(route('events.index'))
             ->assertOk()
-            ->assertSee('Upcoming Events');
+            ->assertSee('Featured Events');
     }
 
     public function test_known_event_detail_returns_200(): void
     {
         $this->get(route('events.show', 1))
             ->assertOk()
-            ->assertSee('Tech Talk Tuesday');
+            ->assertSee('Gemini No Code Hackathon 2026');
     }
 
     public function test_unknown_event_detail_returns_404(): void
@@ -36,7 +36,7 @@ class EventPageTest extends TestCase
             ->post(route('registrations.store'), [])
             ->assertStatus(302)
             ->assertRedirect(route('events.index'))
-            ->assertSessionHasErrors(['name', 'email', 'event_id', 'terms']);
+            ->assertSessionHasErrors(['name', 'email', 'event_id', 'attendance_mode', 'terms']);
     }
 
     public function test_valid_registration_shows_confirmation(): void
@@ -45,9 +45,34 @@ class EventPageTest extends TestCase
             'name' => 'Aisyah',
             'email' => 'aisyah@example.com',
             'event_id' => 1,
+            'attendance_mode' => 'online',
             'terms' => '1',
         ])
             ->assertOk()
-            ->assertSee('Thank you, Aisyah');
+            ->assertSee('Thank you, Aisyah')
+            ->assertSee('Online');
+    }
+
+    public function test_home_page_shows_attendance_mode_options(): void
+    {
+        $this->get(route('events.index'))
+            ->assertOk()
+            ->assertSee('name="attendance_mode"', false)
+            ->assertSee('In person')
+            ->assertSee('Online');
+    }
+
+    public function test_invalid_attendance_mode_is_rejected(): void
+    {
+        $this->from(route('events.index'))
+            ->post(route('registrations.store'), [
+                'name' => 'Aisyah',
+                'email' => 'aisyah@example.com',
+                'event_id' => 1,
+                'attendance_mode' => 'hybrid',
+                'terms' => '1',
+            ])
+            ->assertRedirect(route('events.index'))
+            ->assertSessionHasErrors('attendance_mode');
     }
 }

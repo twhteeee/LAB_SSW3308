@@ -107,6 +107,21 @@
                 @enderror
             </div>
 
+            <fieldset class="mb-3">
+                <legend class="form-label fs-6">Attendance mode</legend>
+                @foreach (\App\Models\Registration::ATTENDANCE_MODES as $value => $label)
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input @error('attendance_mode') is-invalid @enderror" type="radio"
+                            id="attendance_mode_{{ $value }}" name="attendance_mode" value="{{ $value }}"
+                            @checked(old('attendance_mode') === $value)>
+                        <label class="form-check-label" for="attendance_mode_{{ $value }}">{{ $label }}</label>
+                    </div>
+                @endforeach
+                @error('attendance_mode')
+                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                @enderror
+            </fieldset>
+
             <div class="form-check mb-3">
                 <input class="form-check-input @error('terms') is-invalid @enderror" type="checkbox"
                     id="terms" name="terms" value="1" @checked(old('terms'))>
