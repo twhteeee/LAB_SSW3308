@@ -87,7 +87,7 @@
 
             <div class="mb-3">
                     <label for="name" class="form-label">Name</label>
-                    <input type="text" id="name" name="name" value="{{ old('name') }}"
+                    <input type="text" id="name" name="name" value="{{ old('name') }}" required maxlength="100" autocomplete="name"
                         class="form-control @error('name') is-invalid @enderror"
                         data-hint-rule="name" data-hint-target="#name-hint" aria-describedby="name-hint">
                     <div id="name-hint" class="invalid-feedback" aria-live="polite"></div>
@@ -98,7 +98,7 @@
 
             <div class="mb-3">
                 <label for="email" class="form-label">Email</label>
-                <input type="email" id="email" name="email" value="{{ old('email') }}"
+                <input type="email" id="email" name="email" value="{{ old('email') }}" required maxlength="255" autocomplete="email"
                     class="form-control @error('email') is-invalid @enderror"
                     data-hint-rule="email" data-hint-target="#email-hint" aria-describedby="email-hint">
                 <div id="email-hint" class="invalid-feedback" aria-live="polite"></div>
@@ -109,7 +109,8 @@
 
             <div class="mb-3">
                 <label for="event_id" class="form-label">Event</label>
-                <select id="event_id" name="event_id" class="form-select @error('event_id') is-invalid @enderror">
+                <select id="event_id" name="event_id" class="form-select @error('event_id') is-invalid @enderror" required
+                    data-availability-base="{{ url('/events') }}">
                     <option value="">Choose an event</option>
                     @foreach ($events as $event)
                         <option value="{{ $event['id'] }}" @selected(old('event_id') == $event['id'])>
@@ -128,7 +129,7 @@
                 @foreach (\App\Models\Registration::ATTENDANCE_MODES as $value => $label)
                     <div class="form-check form-check-inline">
                         <input class="form-check-input @error('attendance_mode') is-invalid @enderror" type="radio"
-                            id="attendance_mode_{{ $value }}" name="attendance_mode" value="{{ $value }}"
+                            id="attendance_mode_{{ $value }}" name="attendance_mode" value="{{ $value }}" required
                             @checked(old('attendance_mode') === $value)>
                         <label class="form-check-label" for="attendance_mode_{{ $value }}">{{ $label }}</label>
                     </div>
@@ -147,7 +148,7 @@
 
             <div class="form-check mb-3">
                 <input class="form-check-input @error('terms') is-invalid @enderror" type="checkbox"
-                    id="terms" name="terms" value="1" @checked(old('terms'))>
+                    id="terms" name="terms" value="1" required @checked(old('terms'))>
                 <label class="form-check-label" for="terms">I accept the terms and conditions</label>
                 @error('terms')
                     <div class="invalid-feedback">{{ $message }}</div>

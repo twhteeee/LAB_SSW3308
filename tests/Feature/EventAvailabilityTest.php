@@ -50,6 +50,15 @@ class EventAvailabilityTest extends TestCase
         $this->getJson(route('events.availability', $event))->assertNotFound();
     }
 
+    public function test_registration_form_has_availability_hook_and_native_constraints(): void
+    {
+        $this->get(route('events.index'))
+            ->assertOk()
+            ->assertSee('data-availability-base="'.url('/events').'"', false)
+            ->assertSee('data-availability-status', false)
+            ->assertSee('id="name" name="name" value="" required maxlength="100"', false);
+    }
+
     public function test_browse_filters_by_category_on_the_server(): void
     {
         Event::factory()->create(['status' => 'published', 'category' => 'Sports', 'title' => 'Futsal Night']);
