@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Event;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class EventFactory extends Factory
@@ -34,6 +35,7 @@ class EventFactory extends Factory
             'capacity' => fake()->numberBetween(10, 60),
             'seats_taken' => 0,
             'status' => 'published',
+            'category' => fake()->randomElement(Event::CATEGORIES),
         ];
     }
 

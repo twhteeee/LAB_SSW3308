@@ -23,6 +23,7 @@ class EventCrudTest extends TestCase
             'venue' => 'Main Hall',
             'capacity' => 30,
             'status' => 'published',
+            'category' => 'Technology',
         ], $overrides);
     }
 

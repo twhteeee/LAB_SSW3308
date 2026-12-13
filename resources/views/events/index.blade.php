@@ -69,15 +69,28 @@
         </div>
     </section>
 
+    @if ($errors->any())
+        <div id="error-summary" class="alert alert-danger" role="alert" tabindex="-1" data-error-summary>
+            <h2 class="h6">Please fix the following:</h2>
+            <ul class="mb-0">
+            @foreach ($errors->all() as $message)
+                <li>{{ $message }}</li>
+            @endforeach
+            </ul>
+        </div>
+    @endif
+
     <section id="register" class="section-space">
         <h2>Register Your Interest Now</h2>
-        <form action="{{ route('registrations.store')}}" method="post">
+        <form action="{{ route('registrations.store')}}" method="post" data-registration-form>
         @csrf
 
             <div class="mb-3">
                     <label for="name" class="form-label">Name</label>
                     <input type="text" id="name" name="name" value="{{ old('name') }}"
-                        class="form-control @error('name') is-invalid @enderror">
+                        class="form-control @error('name') is-invalid @enderror"
+                        data-hint-rule="name" data-hint-target="#name-hint" aria-describedby="name-hint">
+                    <div id="name-hint" class="invalid-feedback" aria-live="polite"></div>
                     @error('name')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
@@ -86,7 +99,9 @@
             <div class="mb-3">
                 <label for="email" class="form-label">Email</label>
                 <input type="email" id="email" name="email" value="{{ old('email') }}"
-                    class="form-control @error('email') is-invalid @enderror">
+                    class="form-control @error('email') is-invalid @enderror"
+                    data-hint-rule="email" data-hint-target="#email-hint" aria-describedby="email-hint">
+                <div id="email-hint" class="invalid-feedback" aria-live="polite"></div>
                 @error('email')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
@@ -105,6 +120,7 @@
                 @error('event_id')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
+                <div class="form-text mt-1" aria-live="polite" data-availability-status></div>
             </div>
 
             <fieldset class="mb-3">
@@ -121,6 +137,13 @@
                     <div class="invalid-feedback d-block">{{ $message }}</div>
                 @enderror
             </fieldset>
+
+            <div class="mt-3" data-show-when="in_person">
+                <label for="attendance_details" class="form-label">Accessibility or dietary needs (optional)</label>
+                    <textarea id="attendance_details" name="attendance_details" rows="3" maxlength="200"
+                        class="form-control" data-counter="#details-count">{{ old('attendance_details') }}</textarea>
+                <div id="details-count" class="form-text">200 characters remaining</div>
+            </div>
 
             <div class="form-check mb-3">
                 <input class="form-check-input @error('terms') is-invalid @enderror" type="checkbox"

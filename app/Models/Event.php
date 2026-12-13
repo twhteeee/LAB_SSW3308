@@ -13,9 +13,10 @@ class Event extends Model
     use HasFactory;
 
     public const STATUSES = ['draft', 'published', 'cancelled', 'completed'];
+    public const CATEGORIES = ['Technology', 'Sports', 'Cultural', 'Academic', 'Social'];
 
     // seats_taken is deliberately NOT fillable: only RegistrationService changes it.
-    protected $fillable = ['title', 'description', 'starts_at', 'venue', 'capacity', 'status'];
+    protected $fillable = ['title', 'description', 'starts_at', 'venue', 'capacity', 'status', 'category'];
 
     protected function casts(): array
     {

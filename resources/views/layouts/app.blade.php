@@ -13,6 +13,7 @@
       crossorigin="anonymous"
     />
     <link href="{{ asset('css/custom.css') }}" rel="stylesheet">
+    @vite('resources/js/app.js')
 </head>
 <body class="@yield('body_class')">
     <nav class="navbar navbar-expand-lg navbar-dark bg-brand">
@@ -29,6 +30,7 @@
                     <li class="nav-item"><a class="nav-link" href="{{ route('events.index') }}#schedule">Schedule</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('events.index') }}#register">Register</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('organizer.events.index') }}">Manage Events</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('events.browse') }}">Browse</a></li>
                 </ul>
             </div>
         </div>

@@ -33,6 +33,7 @@ class SaveEventRequest extends FormRequest
             'venue' => ['required', 'string', 'max:150'],
             'capacity' => ['required', 'integer', "min:{$minCapacity}", 'max:100000'],
             'status' => ['required', Rule::in(Event::STATUSES)],
+            'category' => ['required', Rule::in(Event::CATEGORIES)],
         ];
     }
 

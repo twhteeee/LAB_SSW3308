@@ -63,6 +63,17 @@
         </div>
     </div>
 
+    <div class="col-12 col-md-6 mb-4">
+        <label for="category" class="form-label">Category</label>
+            <select name="category" class="form-select" required>
+                @foreach (\App\Models\Event::CATEGORIES as $c)
+                    <option value="{{ $c }}" @selected(old('category', $event->category ?? '') === $c)>{{ $c }}</option>
+                @endforeach
+            @error('category')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </select>
+        </div>
+    </div>
+
     <button type="submit" class="btn btn-brand">{{ $isEdit ? 'Save changes' : 'Create event' }}</button>
     <a href="{{ route('organizer.events.index') }}" class="btn btn-link">Cancel</a>
 </form>

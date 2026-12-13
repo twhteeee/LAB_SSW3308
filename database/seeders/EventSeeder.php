@@ -12,9 +12,9 @@ class EventSeeder extends Seeder
     {
         // The same three events as the Lab 3 schedule, so the data feels familiar
         $named = collect([
-            ['title' => 'Gemini No Code Hackathon 2026', 'venue' => 'Online Platform', 'capacity' => 1000],
-            ['title' => 'UPM College Sports Basketball First Semester 26/27', 'venue' => 'Sport Centre UPM', 'capacity' => 40],
-            ['title' => 'PESKON 2026 Convocation Festival and Agricultural Expo', 'venue' => 'Dewan Besar PKKSSAAS', 'capacity' => 3000],
+            ['title' => 'Gemini No Code Hackathon 2026', 'venue' => 'Online Platform', 'capacity' => 1000, 'category' => 'Technology'],
+            ['title' => 'UPM College Sports Basketball First Semester 26/27', 'venue' => 'Sport Centre UPM', 'capacity' => 40, 'category' => 'Sports'],
+            ['title' => 'PESKON 2026 Convocation Festival and Agricultural Expo', 'venue' => 'Dewan Besar PKKSSAAS', 'capacity' => 3000, 'category' => 'Festival'],
         ])->map(fn (array $attrs) => Event::factory()->create($attrs));
 
         $published = Event::factory()->count(4)->create();

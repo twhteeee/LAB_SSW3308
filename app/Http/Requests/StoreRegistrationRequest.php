@@ -31,6 +31,7 @@ class StoreRegistrationRequest extends FormRequest
             'event_id' => ['required', 'integer', Rule::in(array_keys(EventCatalog::all()))],
             'attendance_mode' => ['required', Rule::in(array_keys(Registration::ATTENDANCE_MODES))],
             'terms' => ['accepted'],
+            'attendance_details' => ['nullable', 'string', 'max:200'],
         ];
     }
 

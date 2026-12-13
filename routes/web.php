@@ -4,6 +4,8 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\Organizer\EventController as OrganizerEventController;
 use App\Http\Controllers\Organizer\EventRegistrationController;
 use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\EventBrowseController;
+use App\Http\Controllers\EventAvailabilityController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -28,3 +30,8 @@ Route::prefix('organizer')->name('organizer.')->group(function () {
     Route::post('events/{event}/registrations', [EventRegistrationController::class, 'store'])
         ->name('events.registrations.store');
 });
+
+Route::get('/events/browse', EventBrowseController::class)->name('events.browse');
+
+Route::get('/events/{event}/availability', EventAvailabilityController::class)
+    ->whereNumber('event')->name('events.availability');
