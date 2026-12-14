@@ -1,66 +1,130 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Campus Event Portal: Lab 4 (CRUD)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A Laravel 12 app for campus events. It builds on the Lab 3 campus event portal and adds an **Organizer** area that stores events in MySQL. Organizers can create, list, view, edit and delete events, and they can register attendees with a capacity limit.
 
-## About Laravel
+## What it does
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+### Public pages (from Lab 3)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| URL                   | What you see                                                                                        |
+| --------------------- | --------------------------------------------------------------------------------------------------- |
+| `/`                   | Home page with the featured events, schedule, previous events and the "Register your interest" form |
+| `/events/{id}`        | Details page for one featured event (only numeric IDs, otherwise 404)                               |
+| `POST /registrations` | Validates the interest form and shows a confirmation page                                           |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+These pages read from fixed lists in code (`app/Support/EventCatalog.php` and `PreviousEventCatalog.php`), not from the database.
 
-## Learning Laravel
+### Organizer area (new in Lab 4)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+All routes are under `/organizer` and are set up with `Route::resource`.
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+| Action            | Method and URL                                                        | Notes                                                                                                   |
+| ----------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| List              | `GET /organizer/events`                                               | Search by title (`?q=`) and filter by status (`?status=`). 10 per page, and page links keep the filters |
+| Create            | `GET /organizer/events/create`, `POST /organizer/events`              | A new event must start in the future                                                                    |
+| Show              | `GET /organizer/events/{event}`                                       | Event details, the list of registrations and a form to register an attendee                             |
+| Edit              | `GET /organizer/events/{event}/edit`, `PUT /organizer/events/{event}` | Capacity can't be set below the seats already taken                                                     |
+| Delete            | `DELETE /organizer/events/{event}`                                    | Asks for confirmation in a modal. The event's registrations are deleted with it                         |
+| Register attendee | `POST /organizer/events/{event}/registrations`                        | Name, email and attendance mode (In person / Online)                                                    |
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Event status is one of `draft`, `published`, `cancelled` or `completed`.
 
-## Laravel Sponsors
+## Registration rules
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Attendee registration goes through `app/Services/RegistrationService.php`. It runs inside a database transaction:
 
-### Premium Partners
+1. It locks the event row, so two people can't take the last seat at the same time.
+2. It rejects the registration if the event isn't `published`, is full, or already has that email.
+3. It adds one to `seats_taken`, then creates the registration.
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+If either step fails, both are rolled back. A unique index on `(event_id, email)` in the database is a second guard against duplicates. Rejected registrations show an error message on the event page.
 
-## Contributing
+`seats_taken` can't be set from a form (it isn't in the model's `$fillable`). Only this service changes it.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Database
 
-## Code of Conduct
+| Table           | Main columns                                                                      |
+| --------------- | --------------------------------------------------------------------------------- |
+| `events`        | `title`, `description`, `starts_at`, `venue`, `capacity`, `seats_taken`, `status` |
+| `registrations` | `event_id` (foreign key, cascade delete), `name`, `email`, `attendance_mode`      |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+The migrations are in `database/migrations/`. The `attendance_mode` column is added by a separate migration and defaults to `in_person`.
 
-## Security Vulnerabilities
+`EventSeeder` creates:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+- the three Lab 3 events
+- 4 published, 3 draft, 2 cancelled and 2 completed events
+- one event named "Full Workshop Demo" that is exactly full
+- random registrations that never exceed capacity
 
-## License
+## Setup
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+You need PHP 8.2+, Composer, Node.js and MySQL.
+
+1. Install the dependencies:
+    ```bash
+    composer install
+    npm install
+    ```
+2. Copy `.env.example` to `.env` and run `php artisan key:generate`.
+3. Create the database and user in MySQL (logged in as root):
+    ```sql
+    CREATE DATABASE campus_event_laravel;
+    CREATE USER 'campus_event'@'localhost' IDENTIFIED BY 'your_password';
+    GRANT ALL PRIVILEGES ON campus_event_laravel.* TO 'campus_event'@'localhost';
+    FLUSH PRIVILEGES;
+    ```
+4. Put the same password in `.env`:
+    ```env
+    DB_CONNECTION=mysql
+    DB_DATABASE=campus_event_laravel
+    DB_USERNAME=campus_event
+    DB_PASSWORD=your_password
+    ```
+5. Create the tables and the sample data:
+    ```bash
+    php artisan migrate --seed
+    ```
+6. Start the app and open http://127.0.0.1:8000:
+    ```bash
+    php artisan serve
+    ```
+
+The pages use Bootstrap 5.3 from a CDN and `public/css/custom.css`, so you don't need to run Vite to view them.
+
+## Tests
+
+```bash
+php artisan test
+```
+
+The tests use an in-memory SQLite database (set in `phpunit.xml`), so they don't touch your MySQL data.
+
+| File                              | What it covers                                                                                                                                                               |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/Feature/EventPageTest.php` | Public pages, 404s, the interest form and its attendance mode validation                                                                                                     |
+| `tests/Feature/EventCrudTest.php` | Organizer list, show, create, update and delete. Also seat counting, duplicate and full-event rejection, transaction rollback, and the database unique index and foreign key |
+
+## Project layout
+
+```
+app/
+  Exceptions/RegistrationRejected.php      error thrown when a registration is refused
+  Http/Controllers/
+    EventController.php                    public home and details pages
+    RegistrationController.php             public interest form
+    Organizer/EventController.php          organizer CRUD
+    Organizer/EventRegistrationController.php
+  Http/Requests/                           form validation (SaveEvent, RegisterAttendee, StoreRegistration)
+  Models/Event.php, Registration.php
+  Services/RegistrationService.php         seat-safe registration
+  Support/EventCatalog.php                 fixed Lab 3 event lists
+database/
+  migrations/, seeders/, factories/
+resources/views/
+  layouts/app.blade.php                    shared navbar and footer
+  events/                                  public pages
+  events/organizer/                        organizer pages, form, flash message and delete modal
+routes/web.php
+tests/Feature/
+```
