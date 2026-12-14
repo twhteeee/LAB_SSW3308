@@ -11,13 +11,13 @@ export function initRegistrationForm(root = document) {
     setupAvailability(form);
 }
 
-/* ---------- Task 3a: focus the server error summary ---------- */
+/* ---------- Focus the server error summary ---------- */
 function focusErrorSummary(root) {
     const summary = root.querySelector("[data-error-summary]");
     if (summary) summary.focus(); // tabindex="-1" makes a div focusable
 }
 
-/* ---------- Task 3b: remaining character counts ---------- */
+/* ---------- Remaining character counts ---------- */
 function setupCounters(form) {
     form.querySelectorAll("[data-counter]").forEach((field) => {
         const output = form.querySelector(field.dataset.counter);
@@ -32,7 +32,7 @@ function setupCounters(form) {
     });
 }
 
-/* ---------- Task 3c: reveal details for in-person attendance ---------- */
+/* ---------- Reveal details for in-person attendance ---------- */
 function setupAttendanceReveal(form) {
     // attendance_mode is a group of radio buttons, so read whichever one is checked
     const radios = form.querySelectorAll('[name="attendance_mode"]');
@@ -50,7 +50,7 @@ function setupAttendanceReveal(form) {
     update(); // also runs on load so old() values show the right panel
 }
 
-/* ---------- Task 3d: immediate hints (native validation stays on) ---------- */
+/* ---------- Immediate hints (native validation stays on) ---------- */
 const hintRules = {
     name: (field) =>
         field.value.trim().length >= 3
@@ -84,7 +84,7 @@ function setupHints(form) {
     });
 }
 
-/* ---------- Task 4: availability with loading/success/empty/error ---------- */
+/* ---------- Availability with loading/success/empty/error ---------- */
 function setupAvailability(form) {
     const select = form.querySelector("[data-availability-base]");
     const output = form.querySelector("[data-availability-status]");

@@ -1,6 +1,6 @@
 # Manual Test Matrix: Lab 5
 
-Browser: Chrome <version>, Windows 11. App: http://127.0.0.1:8000/. DevTools open on the Console tab.
+Browser: Microsoft Edge version 159.0.4402.55, Windows 11. App: http://127.0.0.1:8000/. DevTools open on the Console tab.
 
 | ID  | Scenario                  | Steps                                                                                                                                                                                 | Expected                                                                                    | Actual | Pass |
 | --- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------ | ---- |
