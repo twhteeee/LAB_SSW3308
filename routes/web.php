@@ -7,6 +7,8 @@ use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\EventBrowseController;
 use App\Http\Controllers\EventAvailabilityController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\EventController as ApiEventController;
+use App\Http\Controllers\Api\EventRegistrationController as ApiEventRegistrationController;
 
 /*
 Route::get is the method for HTTP
@@ -35,3 +37,11 @@ Route::get('/events/browse', EventBrowseController::class)->name('events.browse'
 
 Route::get('/events/{event}/availability', EventAvailabilityController::class)
     ->whereNumber('event')->name('events.availability');
+
+Route::view('/explorer', 'explorer')->name('explorer');
+
+Route::prefix('api')->name('api.')->group(function () {
+    Route::get('/events', [ApiEventController::class, 'index'])->name('events.index');
+    Route::post('/events/{event}/registrations', [ApiEventRegistrationController::class, 'store'])
+        ->whereNumber('event')->name('events.registrations.store');
+});

@@ -31,6 +31,7 @@
                     <li class="nav-item"><a class="nav-link" href="{{ route('events.index') }}#register">Register</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('organizer.events.index') }}">Manage Events</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('events.browse') }}">Browse</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('explorer') }}">Explorer</a></li>
                 </ul>
             </div>
         </div>
