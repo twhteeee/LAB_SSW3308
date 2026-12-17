@@ -8,6 +8,8 @@ import { ApiError, createEventsApi } from "./services/events-api.js";
 const props = defineProps({
     apiBase: { type: String, required: true },
     csrfToken: { type: String, required: true },
+    loginUrl: { type: String, default: "/login" },
+    user: { type: Object, default: null }, // { name, email, role } or null for guests
 });
 const api = createEventsApi({
     baseUrl: props.apiBase,
@@ -113,6 +115,8 @@ function messageFor(error) {
         return "Your session expired. Reload the page and try again.";
     if (error.kind === "parse" || error.kind === "shape")
         return "The server sent an unexpected response.";
+    if (error.status === 401) return "Please log in to register.";
+    if (error.status === 403) return "Only student accounts can register.";
     if (error.status === 404) return "That event is no longer available.";
     if (error.status >= 500) return "Server error. Please try again later.";
     return "The request failed.";
@@ -355,6 +359,8 @@ async function submitRegistration(payload) {
                     v-if="registeringEvent"
                     :key="registeringEvent.id"
                     :event="registeringEvent"
+                    :user="user"
+                    :login-url="loginUrl"
                     :attendance-modes="attendanceModes"
                     :errors="formErrors"
                     :message="formMessage"

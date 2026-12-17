@@ -7,6 +7,7 @@ use App\Http\Requests\SaveEventRequest;
 use App\Models\Event;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -19,7 +20,7 @@ class EventController extends Controller
             'status' => ['nullable', Rule::in(Event::STATUSES)],
         ]);
 
-        $events = Event::query()
+        $events = $request->user()->events()       // only events this organizer owns
             ->when($filters['q'] ?? null, fn ($query, $q) => $query->where('title', 'like', '%'.addcslashes($q, '%_\\').'%'))
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->orderBy('starts_at')
@@ -42,7 +43,8 @@ class EventController extends Controller
 
     public function store(SaveEventRequest $request): RedirectResponse
     {
-        $event = Event::create($request->validated());
+        $event = $request->user()->events()->create($request->validated());   // owner = caller
+        Log::info('event.created', ['user_id' => $request->user()->id, 'event_id' => $event->id]);
 
         return redirect()->route('organizer.events.show', $event)
             ->with('success', 'Event created.');
@@ -66,15 +68,17 @@ class EventController extends Controller
     public function update(SaveEventRequest $request, Event $event): RedirectResponse
     {
         $event->update($request->validated());
+        Log::info('event.updated', ['user_id' => $request->user()->id, 'event_id' => $event->id]);
 
         return redirect()->route('organizer.events.show', $event)
             ->with('success', 'Event updated.');
     }
 
-    public function destroy(Event $event): RedirectResponse
+    public function destroy(Request $request, Event $event): RedirectResponse
     {
         $removed = $event->registrations()->count();
         $event->delete();
+        Log::info('event.deleted', ['user_id' => $request->user()->id, 'event_id' => $event->id]);
 
         return redirect()->route('organizer.events.index')
             ->with('success', "Event deleted together with {$removed} registration(s).");

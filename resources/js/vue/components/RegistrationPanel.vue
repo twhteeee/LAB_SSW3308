@@ -3,6 +3,8 @@ import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 
 const props = defineProps({
     event: { type: Object, required: true },
+    user: { type: Object, default: null },
+    loginUrl: { type: String, default: "/login" },
     attendanceModes: { type: Object, default: () => ({}) },
     errors: { type: Object, default: () => ({}) },
     message: { type: String, default: "" },
@@ -12,25 +14,14 @@ const props = defineProps({
 const emit = defineEmits(["submit", "close"]);
 
 const form = reactive({
-    name: "",
-    email: "",
     attendance_mode: "",
     terms: false,
 });
-const touched = reactive({ name: false, email: false });
 const heading = ref(null);
 const summary = ref(null);
 
-/* client hints only: the server's 422 stays the authority */
-const hints = computed(() => ({
-    name:
-        form.name.trim().length >= 3
-            ? ""
-            : "Enter your full name (at least 3 characters).",
-    email: /^\S+@\S+\.\S+$/.test(form.email.trim())
-        ? ""
-        : "Enter a valid email, e.g. ali@student.upm.edu.my",
-}));
+// Display only: the server checks the role again and takes the identity from the session
+const isStudent = computed(() => props.user?.role === "student");
 
 const errorList = computed(() => Object.values(props.errors).flat());
 const fieldError = (key) => props.errors[key]?.[0] ?? "";
@@ -53,21 +44,13 @@ watch(
     (value) => {
         // clear the form after success
         if (value) {
-            Object.assign(form, {
-                name: "",
-                email: "",
-                attendance_mode: "",
-                terms: false,
-            });
-            Object.assign(touched, { name: false, email: false });
+            Object.assign(form, { attendance_mode: "", terms: false });
         }
     },
 );
 
 function onSubmit() {
     emit("submit", {
-        name: form.name.trim(),
-        email: form.email.trim(),
         attendance_mode: form.attendance_mode,
         terms: form.terms,
     });
@@ -123,18 +106,24 @@ function onSubmit() {
                 </ul>
             </div>
 
-            <form novalidate @submit.prevent="onSubmit">
+            <p v-if="!user" class="mb-0">
+                <a :href="loginUrl">Log in</a> as a student to register.
+            </p>
+            <p v-else-if="!isStudent" class="mb-0">
+                Only student accounts can register.
+            </p>
+            <form v-else novalidate @submit.prevent="onSubmit">
                 <div class="mb-3">
                     <label for="rp-name" class="form-label">Name</label>
                     <input
                         id="rp-name"
-                        v-model="form.name"
+                        :value="user.name"
+                        readonly
                         type="text"
                         class="form-control"
                         :class="{ 'is-invalid': fieldError('name') }"
                         :aria-invalid="fieldError('name') !== ''"
                         aria-describedby="rp-name-msg"
-                        @blur="touched.name = true"
                     />
                     <div
                         id="rp-name-msg"
@@ -143,10 +132,7 @@ function onSubmit() {
                             'invalid-feedback d-block': fieldError('name'),
                         }"
                     >
-                        {{
-                            fieldError("name") ||
-                            (touched.name ? hints.name : "")
-                        }}
+                        {{ fieldError("name") }}
                     </div>
                 </div>
 
@@ -154,13 +140,13 @@ function onSubmit() {
                     <label for="rp-email" class="form-label">Email</label>
                     <input
                         id="rp-email"
-                        v-model="form.email"
+                        :value="user.email"
+                        readonly
                         type="email"
                         class="form-control"
                         :class="{ 'is-invalid': fieldError('email') }"
                         :aria-invalid="fieldError('email') !== ''"
                         aria-describedby="rp-email-msg"
-                        @blur="touched.email = true"
                     />
                     <div
                         id="rp-email-msg"
@@ -169,10 +155,7 @@ function onSubmit() {
                             'invalid-feedback d-block': fieldError('email'),
                         }"
                     >
-                        {{
-                            fieldError("email") ||
-                            (touched.email ? hints.email : "")
-                        }}
+                        {{ fieldError("email") }}
                     </div>
                 </div>
 

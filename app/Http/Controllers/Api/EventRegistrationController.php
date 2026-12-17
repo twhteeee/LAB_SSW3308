@@ -8,19 +8,20 @@ use App\Http\Requests\StoreEventRegistrationRequest;
 use App\Http\Resources\EventResource;
 use App\Models\Event;
 use App\Services\RegistrationService;
+use Illuminate\Validation\ValidationException;
 
 class EventRegistrationController extends Controller
 {
-    public function store(StoreEventRegistrationRequest $request, Event $event, RegistrationService $service)
+    public function __construct(private readonly RegistrationService $registrations) {}
+
+    public function store(StoreEventRegistrationRequest $request, Event $event)
     {
         try {
-            $service->register($event->id, $request->safe()->only(['name', 'email', 'attendance_mode']));
+            $this->registrations->register($event, $request->safe()->except('terms'), $request->user());
         } catch (RegistrationRejected $e) {
-            // Business rule failed (full, not open, duplicate race): same 422 shape as validation
-            return response()->json([
-                'message' => $e->getMessage(),
-                'errors' => ['event' => [$e->getMessage()]],
-            ], 422);
+            // JSON 422 keyed by the field the client should highlight
+            $field = $e->reason === 'already_registered' ? 'email' : 'event';
+            throw ValidationException::withMessages([$field => $e->getMessage()]);
         }
 
         return response()->json([

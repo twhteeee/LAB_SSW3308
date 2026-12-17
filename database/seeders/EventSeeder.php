@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Event;
 use App\Models\Registration;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class EventSeeder extends Seeder
@@ -35,5 +36,8 @@ class EventSeeder extends Seeder
                 Registration::factory()->count($count)->for($event)->create();
                 $event->forceFill(['seats_taken' => $count])->save();
             });
+
+        $owner = User::where('email', 'organizer1@example.com')->firstOrFail();
+        Event::whereNull('user_id')->update(['user_id' => $owner->id]);
     }
 }

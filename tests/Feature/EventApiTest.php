@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\Registration;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -22,11 +23,17 @@ class EventApiTest extends TestCase
         return Event::factory()->create(array_merge(['status' => 'published'], $attributes));
     }
 
+    private function actingAsStudent(): User
+    {
+        $student = User::factory()->create(['name' => 'Aina Sofea', 'email' => 'aina@example.com', 'role' => 'student']);
+        $this->actingAs($student);
+
+        return $student;
+    }
+
     private function payload(array $overrides = []): array
     {
         return array_merge([
-            'name' => 'Aina Sofea',
-            'email' => 'aina@example.com',
             'attendance_mode' => array_key_first(Registration::ATTENDANCE_MODES),
             'terms' => true,
         ], $overrides);
@@ -71,6 +78,7 @@ class EventApiTest extends TestCase
 
     public function test_successful_registration_returns_updated_capacity(): void
     {
+        $this->actingAsStudent();
         $event = $this->published(['capacity' => 10, 'seats_taken' => 4]);
 
         $this->postJson("/api/events/{$event->id}/registrations", $this->payload())
@@ -82,15 +90,17 @@ class EventApiTest extends TestCase
 
     public function test_invalid_registration_returns_422_with_field_keys(): void
     {
+        $this->actingAsStudent();
         $event = $this->published();
 
         $this->postJson("/api/events/{$event->id}/registrations", [])
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['name', 'email', 'attendance_mode', 'terms']);
+            ->assertJsonValidationErrors(['attendance_mode', 'terms']);
     }
 
     public function test_duplicate_email_is_rejected_for_the_same_event(): void
     {
+        $this->actingAsStudent();
         $event = $this->published(['capacity' => 10, 'seats_taken' => 0]);
 
         $this->postJson("/api/events/{$event->id}/registrations", $this->payload())->assertCreated();
@@ -101,6 +111,7 @@ class EventApiTest extends TestCase
 
     public function test_full_event_rejects_registration(): void
     {
+        $this->actingAsStudent();
         $event = $this->published(['capacity' => 1, 'seats_taken' => 1]);
 
         $this->postJson("/api/events/{$event->id}/registrations", $this->payload())
@@ -108,8 +119,35 @@ class EventApiTest extends TestCase
             ->assertJsonValidationErrors(['event']);
     }
 
+    public function test_guest_and_organizer_cannot_register(): void
+    {
+        $event = $this->published();
+        $url = "/api/events/{$event->id}/registrations";
+
+        $this->postJson($url, $this->payload())->assertUnauthorized()->assertJson(['code' => 'unauthenticated']);
+
+        $this->actingAs(User::factory()->create(['role' => 'organizer']));
+        $this->postJson($url, $this->payload())->assertForbidden()->assertJson(['code' => 'forbidden']);
+
+        $this->assertDatabaseCount('registrations', 0);
+    }
+
+    public function test_student_cannot_register_as_someone_else(): void
+    {
+        $student = $this->actingAsStudent();
+        $event = $this->published();
+
+        $this->postJson("/api/events/{$event->id}/registrations", $this->payload([
+            'name' => 'Someone Else', 'email' => 'victim@example.com', 'user_id' => 999,
+        ]))->assertCreated();
+
+        $this->assertDatabaseHas('registrations', ['email' => 'aina@example.com', 'user_id' => $student->id]);
+        $this->assertDatabaseMissing('registrations', ['email' => 'victim@example.com']);
+    }
+
     public function test_unknown_event_returns_404(): void
     {
+        $this->actingAsStudent();
         $this->postJson('/api/events/999999/registrations', $this->payload())->assertNotFound();
     }
 }

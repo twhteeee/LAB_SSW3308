@@ -7,5 +7,7 @@ if (mountPoint) {
     createApp(EventExplorer, {
         apiBase: mountPoint.dataset.apiBase,
         csrfToken: mountPoint.dataset.csrfToken,
+        loginUrl: mountPoint.dataset.loginUrl,
+        user: JSON.parse(mountPoint.dataset.user), // null for guests
     }).mount(mountPoint);
 }

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Exceptions\RegistrationRejected;
 use App\Models\Event;
 use App\Models\Registration;
+use App\Models\User;
 use App\Services\RegistrationService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -13,6 +14,17 @@ use Tests\TestCase;
 class EventCrudTest extends TestCase
 {
     use RefreshDatabase;
+
+    private User $owner;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // The organizer pages need a logged-in organizer who owns the event
+        $this->owner = User::factory()->create(['role' => 'organizer']);
+        $this->actingAs($this->owner);
+    }
 
     private function validEvent(array $overrides = []): array
     {
@@ -35,8 +47,8 @@ class EventCrudTest extends TestCase
     // ---------- Read ----------
     public function test_index_paginates_and_keeps_filters_in_page_links(): void
     {
-        Event::factory()->count(12)->create();
-        Event::factory()->draft()->create(['title' => 'Hidden Draft Event']);
+        Event::factory()->for($this->owner, 'owner')->count(12)->create();
+        Event::factory()->for($this->owner, 'owner')->draft()->create(['title' => 'Hidden Draft Event']);
 
         $this->get(route('organizer.events.index', ['status' => 'published']))
             ->assertOk()
@@ -53,7 +65,7 @@ class EventCrudTest extends TestCase
 
     public function test_show_displays_an_event(): void
     {
-        $event = Event::factory()->create(['title' => 'Chess Night']);
+        $event = Event::factory()->for($this->owner, 'owner')->create(['title' => 'Chess Night']);
 
         $this->get(route('organizer.events.show', $event))
             ->assertOk()
@@ -89,7 +101,7 @@ class EventCrudTest extends TestCase
     // ---------- Update ----------
     public function test_update_changes_an_event(): void
     {
-        $event = Event::factory()->create();
+        $event = Event::factory()->for($this->owner, 'owner')->create();
 
         $this->put(route('organizer.events.update', $event), $this->validEvent(['title' => 'Renamed']))
             ->assertRedirect(route('organizer.events.show', $event));
@@ -99,7 +111,7 @@ class EventCrudTest extends TestCase
 
     public function test_capacity_cannot_drop_below_seats_taken(): void
     {
-        $event = Event::factory()->create(['capacity' => 10, 'seats_taken' => 6]);
+        $event = Event::factory()->for($this->owner, 'owner')->create(['capacity' => 10, 'seats_taken' => 6]);
 
         $this->from(route('organizer.events.edit', $event))
             ->put(route('organizer.events.update', $event), $this->validEvent(['capacity' => 5]))
@@ -110,7 +122,7 @@ class EventCrudTest extends TestCase
     // ---------- Delete ----------
     public function test_destroy_deletes_the_event_and_its_registrations(): void
     {
-        $event = Event::factory()->has(Registration::factory()->count(2))->create();
+        $event = Event::factory()->for($this->owner, 'owner')->has(Registration::factory()->count(2))->create();
 
         $this->delete(route('organizer.events.destroy', $event))
             ->assertRedirect(route('organizer.events.index'));
@@ -122,7 +134,7 @@ class EventCrudTest extends TestCase
     // ---------- Integrity ----------
     public function test_registration_takes_a_seat(): void
     {
-        $event = Event::factory()->create(['capacity' => 2]);
+        $event = Event::factory()->for($this->owner, 'owner')->create(['capacity' => 2]);
 
         $this->post(route('organizer.events.registrations.store', $event), $this->attendee())
             ->assertRedirect()
@@ -138,7 +150,7 @@ class EventCrudTest extends TestCase
 
     public function test_duplicate_registration_is_rejected(): void
     {
-        $event = Event::factory()->create();
+        $event = Event::factory()->for($this->owner, 'owner')->create();
         $service = app(RegistrationService::class);
         $service->register($event->id, $this->attendee());
 
@@ -149,7 +161,7 @@ class EventCrudTest extends TestCase
 
     public function test_duplicate_registration_through_the_form_shows_an_error(): void
     {
-        $event = Event::factory()->create();
+        $event = Event::factory()->for($this->owner, 'owner')->create();
         app(RegistrationService::class)->register($event->id, $this->attendee());
 
         $this->from(route('organizer.events.show', $event))
@@ -161,7 +173,7 @@ class EventCrudTest extends TestCase
 
     public function test_full_event_rejects_new_registrations(): void
     {
-        $event = Event::factory()->create(['capacity' => 1]);
+        $event = Event::factory()->for($this->owner, 'owner')->create(['capacity' => 1]);
         $service = app(RegistrationService::class);
         $service->register($event->id, $this->attendee('a@example.com'));
 
@@ -172,7 +184,7 @@ class EventCrudTest extends TestCase
 
     public function test_registration_is_rolled_back_when_the_second_operation_fails(): void
     {
-        $event = Event::factory()->create(['capacity' => 5]);
+        $event = Event::factory()->for($this->owner, 'owner')->create(['capacity' => 5]);
 
         // Force operation 2 (creating the registration) to fail
         Registration::creating(function () {
@@ -192,7 +204,7 @@ class EventCrudTest extends TestCase
 
     public function test_database_unique_index_blocks_duplicate_event_email_pairs(): void
     {
-        $event = Event::factory()->create();
+        $event = Event::factory()->for($this->owner, 'owner')->create();
         Registration::factory()->for($event)->create(['email' => 'same@example.com']);
 
         $this->expectException(QueryException::class);

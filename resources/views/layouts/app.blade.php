@@ -29,9 +29,21 @@
                     <li class="nav-item"><a class="nav-link" href="{{ route('events.index') }}#featured-events">Events</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('events.index') }}#schedule">Schedule</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('events.index') }}#register">Register</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('organizer.events.index') }}">Manage Events</a></li>
+                    @can('create', App\Models\Event::class)
+                        <li class="nav-item"><a class="nav-link" href="{{ route('organizer.events.index') }}">Manage Events</a></li>
+                    @endcan
                     <li class="nav-item"><a class="nav-link" href="{{ route('events.browse') }}">Browse</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('explorer') }}">Explorer</a></li>
+                    @auth
+                        <li class="nav-item"><span class="navbar-text me-2">{{ auth()->user()->name }}</span></li>
+                        <li class="nav-item">
+                            <form method="post" action="{{ route('logout') }}">@csrf
+                                <button class="btn btn-link nav-link">Logout</button>
+                            </form>
+                        </li>
+                    @else
+                        <li class="nav-item"><a class="nav-link" href="{{ route('login') }}">Login</a></li>
+                    @endauth
                 </ul>
             </div>
         </div>

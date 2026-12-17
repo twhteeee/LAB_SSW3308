@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\EventFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Event extends Model
@@ -13,7 +14,8 @@ class Event extends Model
     use HasFactory;
 
     public const STATUSES = ['draft', 'published', 'cancelled', 'completed'];
-    public const CATEGORIES = ['Technology', 'Sports', 'Cultural', 'Academic', 'Social'];
+
+    public const CATEGORIES = ['Technology', 'Sports', 'Cultural', 'Academic', 'Social', 'Festival'];
 
     // seats_taken is deliberately NOT fillable: only RegistrationService changes it.
     protected $fillable = ['title', 'description', 'starts_at', 'venue', 'capacity', 'status', 'category'];
@@ -50,5 +52,10 @@ class Event extends Model
             'completed' => 'dark',
             default => 'secondary',
         };
+    }
+
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 }

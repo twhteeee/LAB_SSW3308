@@ -43,9 +43,11 @@ const twoEvents = () => [
     makeEvent({ id: 2, title: "Robotics Demo", category: "Technology" }),
 ];
 
-function mountExplorer() {
+const student = { name: "Aina Sofea", email: "aina@example.com", role: "student" };
+
+function mountExplorer(user = student) {
     return mount(EventExplorer, {
-        props: { apiBase: "/api", csrfToken: "test-token" },
+        props: { apiBase: "/api", csrfToken: "test-token", user },
         attachTo: document.body,
     });
 }
@@ -200,8 +202,6 @@ describe("EventExplorer", () => {
         wrapper = mountExplorer();
         await flushPromises();
         await wrapper.findAll("article")[0].findAll("button")[1].trigger("click");
-        await wrapper.find("#rp-name").setValue("Aina Sofea");
-        await wrapper.find("#rp-email").setValue("aina@example.com");
         await wrapper.find("#rp-mode-in_person").setValue(true);
         await wrapper.find("#rp-terms").setValue(true);
         await wrapper.find("aside form").trigger("submit");
@@ -241,23 +241,33 @@ describe("EventExplorer", () => {
         expect(card().text()).toContain("5 seats left");
 
         await card().findAll("button")[1].trigger("click");
-        await wrapper.find("#rp-name").setValue("Aina Sofea");
-        await wrapper.find("#rp-email").setValue("aina@example.com");
         await wrapper.find("#rp-mode-online").setValue(true);
         await wrapper.find("#rp-terms").setValue(true);
         await wrapper.find("aside form").trigger("submit");
         await flushPromises();
 
         expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({
-            name: "Aina Sofea",
-            email: "aina@example.com",
             attendance_mode: "online",
             terms: true,
         });
         expect(card().text()).toContain("4 seats left");
         expect(wrapper.find("aside").text()).toContain("Registration successful.");
-        expect(wrapper.find("#rp-name").element.value).toBe(""); // form cleared
+        expect(wrapper.find("#rp-terms").element.checked).toBe(false); // form cleared
         expect(fetch).toHaveBeenCalledTimes(2); // no list reload
+    });
+
+    it.each([
+        ["a guest", null, "Log in as a student to register."],
+        ["an organizer", { ...student, role: "organizer" }, "Only student accounts can register."],
+    ])("shows a notice instead of the form to %s", async (_, user, text) => {
+        fetch.mockReturnValueOnce(respond(200, listPayload(twoEvents())));
+
+        wrapper = mountExplorer(user);
+        await flushPromises();
+        await wrapper.findAll("article")[0].findAll("button")[1].trigger("click");
+
+        expect(wrapper.find("aside form").exists()).toBe(false);
+        expect(wrapper.find("aside").text()).toContain(text);
     });
 
     it("disables Register on a full event", async () => {

@@ -16,7 +16,11 @@ class StoreEventRegistrationRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge(['email' => Str::lower(trim((string) $this->input('email')))]);
+        // Students register THEMSELVES: identity comes from the account, never from the request body
+        $this->merge([
+            'name' => $this->user()->name,
+            'email' => Str::lower($this->user()->email),
+        ]);
     }
 
     public function rules(): array
@@ -24,11 +28,16 @@ class StoreEventRegistrationRequest extends FormRequest
         $event = $this->route('event');        // already bound by route model binding
 
         return [
-            'name' => ['required', 'string', 'min:3', 'max:100'],
+            'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:150',
                 Rule::unique('registrations', 'email')->where('event_id', $event->id)],
             'attendance_mode' => ['required', Rule::in(array_keys(Registration::ATTENDANCE_MODES))],
             'terms' => ['accepted'],
         ];
+    }
+
+    public function messages(): array
+    {
+        return ['email.unique' => 'You are already registered for this event.'];
     }
 }

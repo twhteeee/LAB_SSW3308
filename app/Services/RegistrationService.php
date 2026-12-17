@@ -5,43 +5,63 @@ namespace App\Services;
 use App\Exceptions\RegistrationRejected;
 use App\Models\Event;
 use App\Models\Registration;
+use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class RegistrationService
 {
     /**
      * @param  array{name: string, email: string, attendance_mode: string}  $data
      */
-    public function register(int $eventId, array $data): Registration
+    public function register(Event|int $event, array $data, ?User $user = null): Registration
     {
+        $eventId = $event instanceof Event ? $event->getKey() : $event;
+
         try {
-            return DB::transaction(function () use ($eventId, $data) {
-                // Lock this event row until the transaction ends, so two requests
-                // cannot both take the last seat.
-                $event = Event::query()->lockForUpdate()->findOrFail($eventId);
+            $registration = DB::transaction(function () use ($eventId, $data, $user) {
+                // Lock the row: two simultaneous requests cannot both take the last seat
+                $locked = Event::query()->whereKey($eventId)->lockForUpdate()->firstOrFail();
 
-                if ($event->status !== 'published') {
-                    throw new RegistrationRejected('This event is not open for registration.');
+                if ($locked->status !== 'published') {
+                    throw RegistrationRejected::notOpen();
+                }
+                if ($locked->isFull()) {
+                    throw RegistrationRejected::full();
+                }
+                if ($locked->registrations()->where('email', $data['email'])->exists()) {
+                    throw RegistrationRejected::duplicate();
                 }
 
-                if ($event->seats_taken >= $event->capacity) {
-                    throw new RegistrationRejected('This event is full.');
-                }
+                $locked->increment('seats_taken');
 
-                if ($event->registrations()->where('email', $data['email'])->exists()) {
-                    throw new RegistrationRejected('This email is already registered for this event.');
-                }
+                $registration = $locked->registrations()->make($data);
+                $registration->user_id = $user?->id;     // set explicitly, never from request data
+                $registration->save();
 
-                // Operation 1: take a seat
-                $event->increment('seats_taken');
-
-                // Operation 2: create the registration
-                return $event->registrations()->create($data);
+                return $registration;
             });
-        } catch (UniqueConstraintViolationException) {
-            // The unique (event_id, email) index caught a race the check above missed.
-            throw new RegistrationRejected('This email is already registered for this event.');
+        } catch (RegistrationRejected|UniqueConstraintViolationException $e) {
+            // the unique(event_id,email) index wins a race between two identical requests
+            $rejected = $e instanceof RegistrationRejected ? $e : RegistrationRejected::duplicate();
+
+            Log::notice('registration.rejected', [
+                'user_id' => Auth::id(),
+                'event_id' => $eventId,
+                'reason' => $rejected->reason,
+            ]);
+
+            throw $rejected;
         }
+
+        Log::info('registration.created', [
+            'user_id' => Auth::id(),                  // who did it (an organizer may add an attendee)
+            'event_id' => $eventId,
+            'registration_id' => $registration->id,
+        ]);
+
+        return $registration;
     }
 }
