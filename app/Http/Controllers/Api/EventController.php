@@ -12,15 +12,11 @@ class EventController extends Controller
 {
     public function index(Request $request)
     {
-        $search = trim((string) $request->query('search', ''));
         $category = $request->query('category');
 
         $events = Event::query()
             ->where('status', 'published')
-            ->when($search !== '', function ($q) use ($search) {
-                $escaped = addcslashes($search, '%_\\');          // treat % and _ literally
-                $q->where('title', 'like', "%{$escaped}%");
-            })
+            ->titleContains($request->query('search'))
             ->when(in_array($category, Event::CATEGORIES, true),
                 fn ($q) => $q->where('category', $category))
             ->when($request->query('availability') === 'available',

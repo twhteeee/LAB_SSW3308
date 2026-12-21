@@ -9,7 +9,7 @@
   <div class="col-12 col-md-5">
     <label for="q" class="form-label">Search</label>
     <input id="q" name="q" type="search" class="form-control"
-           value="{{ request('q') }}" data-filter="search">
+           value="{{ $term }}" data-filter="search">
   </div>
   <div class="col-6 col-md-3">
     <label for="category" class="form-label">Category</label>

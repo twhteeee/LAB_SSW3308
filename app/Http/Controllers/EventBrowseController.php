@@ -9,12 +9,11 @@ class EventBrowseController extends Controller
 {
     public function __invoke(Request $request)
     {
-        $term = trim((string) $request->query('q', ''));
         $category = $request->query('category');
 
         $events = Event::query()
             ->where('status', 'published')
-            ->when($term !== '', fn ($q) => $q->where('title', 'like', "%{$term}%"))
+            ->titleContains($request->query('q'))
             ->when(in_array($category, Event::CATEGORIES, true),
                 fn ($q) => $q->where('category', $category))
             ->when($request->query('availability') === 'available',
@@ -24,6 +23,7 @@ class EventBrowseController extends Controller
 
         return view('events.browse', [
             'events' => $events,
+            'term' => is_string($request->query('q')) ? $request->query('q') : '',
             'categories' => Event::CATEGORIES,
         ]);
     }

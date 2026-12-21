@@ -281,4 +281,17 @@ describe("EventExplorer", () => {
         expect(register.attributes("disabled")).toBeDefined();
         expect(wrapper.find("article").text()).toContain("Full");
     });
+
+    it("shows HTML in an event title as plain text (XSS)", async () => {
+        const title = '<img src="x" onerror="alert(1)">';
+        fetch.mockReturnValueOnce(respond(200, listPayload([makeEvent({ title, description: title })])));
+
+        wrapper = mountExplorer();
+        await flushPromises();
+        await wrapper.find("article").findAll("button")[0].trigger("click"); // open Details too
+
+        // card title, details title and details description
+        expect(wrapper.text().split(title)).toHaveLength(4);
+        expect(wrapper.find("img").exists()).toBe(false);
+    });
 });

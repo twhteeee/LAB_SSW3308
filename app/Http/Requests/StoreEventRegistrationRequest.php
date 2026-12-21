@@ -3,15 +3,17 @@
 namespace App\Http\Requests;
 
 use App\Models\Registration;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class StoreEventRegistrationRequest extends FormRequest
 {
-    public function authorize(): bool
+    public function authorize(): Response
     {
-        return true;
+        return Gate::inspect('register', $this->route('event'));   // students only
     }
 
     protected function prepareForValidation(): void

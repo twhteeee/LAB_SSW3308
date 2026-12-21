@@ -26,19 +26,22 @@ Route::get('/events/{events}', [EventController::class, 'show'])
     ->name('events.show');
 
 Route::post('/registrations', [RegistrationController::class, 'store'])
+    ->middleware('throttle:registrations')     // limits are defined in AppServiceProvider
     ->name('registrations.store');
 
-// Login required, and EventPolicy is enforced per action: hiding a button is not protection
-Route::prefix('organizer')->name('organizer.')->middleware('auth')->group(function () {
+Route::middleware('auth')->prefix('organizer')->name('organizer.')->group(function () {
+    // Organizer role required (EventPolicy::create)
     Route::resource('events', OrganizerEventController::class)
-        ->middlewareFor(['index', 'create', 'store'], 'can:create,'.Event::class)
-        ->middlewareFor('show', 'can:viewRegistrations,event')
-        ->middlewareFor(['edit', 'update'], 'can:update,event')
-        ->middlewareFor('destroy', 'can:delete,event');
+        ->only(['index', 'create', 'store'])
+        ->middleware('can:create,'.Event::class);
+
+    // Event owner required (EventPolicy::update)
+    Route::resource('events', OrganizerEventController::class)
+        ->only(['show', 'edit', 'update', 'destroy'])
+        ->middleware('can:update,event');
 
     Route::post('events/{event}/registrations', [EventRegistrationController::class, 'store'])
-        ->middleware('can:update,event')
-        ->name('events.registrations.store');
+        ->middleware('can:update,event')->name('events.registrations.store');
 });
 
 Route::get('/events/browse', EventBrowseController::class)->name('events.browse');
@@ -52,14 +55,14 @@ Route::prefix('api')->name('api.')->group(function () {
     Route::get('/events', [ApiEventController::class, 'index'])->name('events.index');
     Route::post('/events/{event}/registrations', [ApiEventRegistrationController::class, 'store'])
         ->whereNumber('event')
-        ->middleware(['auth', 'can:register,event'])     // students only, for themselves
+        ->middleware(['auth', 'throttle:registrations', 'can:register,event'])     // students only, for themselves
         ->name('events.registrations.store');
 });
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])
-        ->middleware('throttle:5,1')->name('login.store');      // 5 attempts per minute
+        ->middleware('throttle:login')->name('login.store');     // per account + IP, and per IP
 });
 
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');

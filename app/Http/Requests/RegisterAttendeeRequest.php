@@ -3,23 +3,24 @@
 namespace App\Http\Requests;
 
 use App\Models\Registration;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class RegisterAttendeeRequest extends FormRequest
 {
-    public function authorize(): bool
+    public function authorize(): Response
     {
-        return true;
+        return Gate::inspect('update', $this->route('event'));   // owner only
     }
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'name' => trim((string) $this->input('name')),
-            'email' => Str::lower(trim((string) $this->input('email'))),
-        ]);
+        if (is_string($email = $this->input('email'))) {      // email[]=x must be a 422, not a crash
+            $this->merge(['email' => Str::lower($email)]);
+        }
     }
 
     public function rules(): array
@@ -27,7 +28,7 @@ class RegisterAttendeeRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100'],
             'email' => [
-                'required', 'email', 'max:255',
+                'bail', 'required', 'string', 'email', 'max:255',
                 Rule::unique('registrations', 'email')->where('event_id', $this->route('event')->id),
             ],
             'attendance_mode' => ['required', Rule::in(array_keys(Registration::ATTENDANCE_MODES))],

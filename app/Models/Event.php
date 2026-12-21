@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\EventFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,6 +33,16 @@ class Event extends Model
     public function registrations(): HasMany
     {
         return $this->hasMany(Registration::class);
+    }
+
+    /** Search titles safely: ignores non-text input (?q[]=x), caps the length, takes % and _ literally. */
+    public function scopeTitleContains(Builder $query, mixed $term): void
+    {
+        $term = is_string($term) ? mb_substr(trim($term), 0, 100) : '';
+
+        if ($term !== '') {
+            $query->where('title', 'like', '%'.addcslashes($term, '%_\\').'%');
+        }
     }
 
     public function seatsLeft(): int

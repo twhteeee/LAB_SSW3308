@@ -29,6 +29,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('events/{event}/registrations', [EventRegistrationController::class, 'index'])
             ->whereNumber('event')->middleware('can:viewRegistrations,event')->name('events.registrations.index');
         Route::post('events/{event}/registrations', [EventRegistrationController::class, 'store'])
-            ->whereNumber('event')->middleware('can:register,event')->name('events.registrations.store');
+            ->whereNumber('event')->middleware(['throttle:registrations', 'can:register,event'])
+            ->name('events.registrations.store');
     });
 });

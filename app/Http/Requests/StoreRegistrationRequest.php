@@ -27,7 +27,7 @@ class StoreRegistrationRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:255'],
+            'email' => ['bail', 'required', 'string', 'email', 'max:255'],
             'event_id' => ['required', 'integer', Rule::in(array_keys(EventCatalog::all()))],
             'attendance_mode' => ['required', Rule::in(array_keys(Registration::ATTENDANCE_MODES))],
             'terms' => ['accepted'],
